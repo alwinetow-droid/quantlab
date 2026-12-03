@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>QuantLab · Market research terminal</title>
+<meta name="color-scheme" content="dark light">
+<script>/* choose the theme before first paint (no flash): saved choice, else the OS contrast/light preference */
+try{var t=localStorage.getItem("ql-theme");if(!/^(midnight|paper|nord|solarized|cvd|contrast)$/.test(t||"")){t=matchMedia("(prefers-contrast: more)").matches?"contrast":matchMedia("(prefers-color-scheme: light)").matches?"paper":"midnight"}document.documentElement.dataset.theme=t}catch(e){document.documentElement.dataset.theme="midnight"}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/styles.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<div id="progress" class="progress" aria-hidden="true"><i></i></div>
+
+<header class="top">
+  <div class="brand"><span class="mark" aria-hidden="true"></span><h1 class="word">QuantLab</h1><span class="sub">research terminal</span></div>
+  <form id="controls" class="controls" autocomplete="off">
+    <label class="fld"><span>Source</span><select id="f-source"></select></label>
+    <label class="fld"><span>Symbol</span><input id="f-symbol" list="symbols" value="DEMO-A" spellcheck="false"><datalist id="symbols"></datalist></label>
+    <div class="fld"><span>Timeframe</span><div class="seg" id="f-tf" role="radiogroup" aria-label="Timeframe"></div></div>
+    <label class="fld narrow"><span>History (days)</span><input id="f-days" type="number" min="5" max="3650" value="300"></label>
+    <label class="fld narrow"><span>Horizon (bars)</span><input id="f-horizon" type="number" min="1" max="200" value="12"></label>
+    <details class="adv" id="adv">
+      <summary>Costs &amp; training</summary>
+      <div class="adv-body">
+        <label class="fld narrow"><span>Fee bps / side</span><input id="f-fee" type="number" step="0.5" min="0" value="5"></label>
+        <label class="fld narrow"><span>Spread bps</span><input id="f-spread" type="number" step="0.5" min="0" value="4"></label>
+        <label class="fld narrow"><span>Slippage bps</span><input id="f-slip" type="number" step="0.5" min="0" value="2"></label>
+        <label class="fld"><span>Training label</span><select id="f-label"><option value="fixed">Fixed-horizon sign</option><option value="barrier">Triple-barrier (±2 ATR)</option></select></label>
+        <label class="fld"><span>Retraining</span><select id="f-window"><option value="">Expanding window</option><option value="1500">Rolling 1,500 bars</option><option value="3000">Rolling 3,000 bars</option></select></label>
+        <label class="fld"><span>Reference asset</span><input id="f-ref" placeholder="auto"></label>
+        <div class="fld csv" id="csv-box" hidden><span>CSV file</span><input id="f-csv" type="file" accept=".csv,text/csv"><small>time, open, high, low, close[, volume]</small></div>
+      </div>
+    </details>
+    <button class="btn primary" id="run" type="submit">Analyze</button>
+  </form>
+  <div class="tools">
+    <details class="adv pop" id="appearance">
+      <summary>Appearance</summary>
+      <div class="adv-body pop-body">
+        <h2 class="pop-h" id="ap-h">Colour theme</h2>
+        <div class="themes" id="themes" role="radiogroup" aria-labelledby="ap-h"></div>
+        <p class="muted">Saved in this browser. Your browser's zoom (Ctrl and +/−) enlarges all text.</p>
+      </div>
+    </details>
+    <button class="btn" type="button" id="guide-open" aria-haspopup="dialog">Guide</button>
+  </div>
+</header>
+
+<dialog id="guide" aria-labelledby="guide-h">
+  <form method="dialog" class="guide-head"><h2 id="guide-h">How to read QuantLab</h2><button class="btn" aria-label="Close guide">Close</button></form>
+  <div class="guide-body" tabindex="0">
+    <p class="lead">QuantLab only says <b>LONG</b> or <b>SHORT</b> when a strict test on data the model never saw passes. Most of the time the honest answer is <b>NO TRADE</b>. That is the tool working, not failing.</p>
+    <dl>
+      <dt>Walk-forward</dt><dd>The model is trained only on the past, tested on the next unseen stretch, then the window rolls forward and it repeats. This mimics real use.</dd>
+      <dt>Held-out test</dt><dd>The last part of the data. It is never used to pick models or settings, so only it is used to judge the result.</dd>
+      <dt>Brier skill</dt><dd>How much better the model's probabilities are than always guessing the base rate. Above 0 is better than that naive guess; at or below 0 is no better.</dd>
+      <dt>AUC</dt><dd>How well the model ranks up-moves above down-moves. 0.50 is a coin flip and 1.00 is perfect. For price direction, values only a little above 0.50 are what to expect.</dd>
+      <dt>Calibration and ECE</dt><dd>Whether "60%" really happens about 60% of the time. ECE is the average gap between the two, so lower is better.</dd>
+      <dt>bps</dt><dd>Basis points: one hundredth of a percent. 22 bps is 0.22%.</dd>
+      <dt>R:R</dt><dd>Reward to risk: how much the first target earns for each unit risked at the stop.</dd>
+      <dt>Permutation p-value</dt><dd>How often a time-shifted copy of the strategy does as well as the real one. Small means the result is unlikely to be luck.</dd>
+      <dt>PSR and DSR</dt><dd>The probability that the true Sharpe ratio is above zero. The deflated version (DSR) also penalises how many variants were tried.</dd>
+      <dt>Demonstrated, predictive, weak, none</dt><dd>The four evidence levels. Only <b>demonstrated</b> unlocks a trade signal. <b>Predictive</b> means the model finds information, but it does not survive trading costs.</dd>
+      <dt>Simulated data</dt><dd>Generated by a random process and always labelled SIMULATED. It shows how the pipeline behaves and cannot show profitability.</dd>
+    </dl>
+    <p class="muted">Nothing here is financial advice. Backtests are not live results.</p>
+  </div>
+</dialog>
+
+<div id="banner" class="banner-wrap" role="status"></div>
+
+<nav aria-label="Sections"><div class="tabs" role="tablist" aria-label="Sections">
+  <button role="tab" aria-selected="true" data-tab="dashboard">Dashboard</button>
+  <button role="tab" aria-selected="false" data-tab="lab">Strategy lab</button>
+  <button role="tab" aria-selected="false" data-tab="validation">Validation</button>
+  <button role="tab" aria-selected="false" data-tab="robustness">Robustness</button>
+  <button role="tab" aria-selected="false" data-tab="signals">Signal log</button>
+</div></nav>
+
+<main id="main">
+  <section id="empty" class="empty">
+    <h2 class="hero">Predict less. <em>Prove more.</em></h2>
+    <p>QuantLab trains models with strict walk-forward validation, charges realistic trading costs, and tells you plainly when there is <strong>no edge</strong>. Pick a market above and press Analyze, or start with the built-in simulated market to see how the pipeline behaves offline.</p>
+    <div class="empty-actions"><button class="btn primary" id="demo">Run demo (simulated data)</button> <button class="btn" type="button" id="guide-open-2">What do the terms mean?</button></div>
+    <ol class="steps"><li><b>Run the demo</b><span>Analyses a simulated market in under a minute. Nothing leaves your browser.</span></li><li><b>Read the verdict</b><span>The prediction panel says LONG, SHORT or NO TRADE, and lists the reasons in plain words.</span></li><li><b>Check the evidence</b><span>The Validation tab shows how the model did on data it never saw, after costs.</span></li></ol>
+    <ul class="empty-notes">
+      <li>Simulated data is generated by a random process and is always labelled SIMULATED. It cannot demonstrate profitability.</li>
+      <li>TradingView has no public data API, so data comes from Binance / Yahoo REST endpoints or your own CSV.</li>
+      <li>Nothing here is financial advice. Backtests are not live results.</li>
+    </ul>
+  </section>
+
+  <section id="loading" class="loading" role="status" aria-live="polite" hidden>
+    <div class="load-card"><div class="spinner" aria-hidden="true"></div><div><div class="load-stage" id="load-stage">Starting…</div><div class="load-sub" id="load-sub">Walk-forward validation trains many models; this can take up to a minute.</div></div></div>
+  </section>
+
+  <section id="error" class="errbox" hidden></section>
+
+  <!-- DASHBOARD -->
+  <section id="tab-dashboard" class="tabpane" hidden>
+    <div id="overview" class="overview"></div>
+    <div class="dash">
+      <div class="col-main">
+        <div class="panel chart-panel">
+          <div class="panel-head">
+            <h2>Price &amp; forecast</h2>
+            <div class="chips" id="layer-chips"></div>
+          </div>
+          <div class="chart-host" id="chart-host" role="img" aria-label="Price chart"></div>
+          <p class="foot">Triangles and lines mark <b>out-of-sample backtest trades</b> (validation + test), net of costs. They are simulated, not live results. Drag to pan, scroll to zoom, double-click to reset. Times are UTC.</p>
+        </div>
+        <div class="split">
+          <div class="panel"><div class="panel-head"><h2>Signal feed</h2><span class="muted" id="feed-note"></span></div><div class="tbl-wrap" tabindex="0" role="group" aria-label="Scrollable table" id="feed"></div></div>
+          <div class="panel"><div class="panel-head"><h2>Model performance</h2><span class="muted">held-out test</span></div><div id="perf"></div></div>
+        </div>
+      </div>
+      <aside class="col-side">
+        <div class="panel" id="prediction"></div>
+        <div class="panel" id="explain"></div>
+      </aside>
+    </div>
+  </section>
+
+  <!-- STRATEGY LAB -->
+  <section id="tab-lab" class="tabpane" hidden>
+    <div class="lab">
+      <form class="panel lab-controls" id="lab-form">
+        <div class="panel-head"><h2>Strategy</h2></div>
+        <label class="fld"><span>Prediction model</span><select id="l-model"></select></label>
+        <div class="fld"><span>Data segment</span>
+          <div class="seg" id="l-seg" role="radiogroup"><button type="button" data-v="validation" class="on">Validation</button><button type="button" data-v="test">Held-out test</button><button type="button" data-v="oos">Both</button></div>
+        </div>
+        <label class="fld"><span>Entry threshold <output id="o-thr">0.55</output></span><input id="l-thr" type="range" min="0.5" max="0.8" step="0.01" value="0.55"></label>
+        <div class="two">
+          <label class="fld"><span>Max hold (bars)</span><input id="l-hold" type="number" min="1" value="12"></label>
+          <label class="fld"><span>Risk / trade %</span><input id="l-risk" type="number" step="0.1" min="0.1" max="20" value="1"></label>
+        </div>
+        <div class="two">
+          <label class="fld"><span>Stop (× ATR)</span><input id="l-sl" type="number" step="0.1" min="0" value="1.5"></label>
+          <label class="fld"><span>Target (× ATR)</span><input id="l-tp" type="number" step="0.1" min="0" value="2.5"></label>
+        </div>
+        <div class="two">
+          <label class="fld"><span>Max leverage</span><input id="l-lev" type="number" step="0.1" min="0.1" value="1"></label>
+          <label class="fld"><span>Shorting</span><select id="l-short"><option value="1">Allowed</option><option value="0">Long only</option></select></label>
+        </div>
+        <div class="two">
+          <label class="fld"><span>Position sizing</span><select id="l-sizing"><option value="risk">Fixed risk at stop</option><option value="kelly">Fractional Kelly (shrunk)</option></select></label>
+          <label class="fld"><span>Kelly fraction</span><input id="l-kf" type="number" step="0.05" min="0.05" max="1" value="0.25"></label>
+        </div>
+        <div class="two three">
+          <label class="fld"><span>Fee bps</span><input id="l-fee" type="number" step="0.5" min="0" value="5"></label>
+          <label class="fld"><span>Spread bps</span><input id="l-spread" type="number" step="0.5" min="0" value="4"></label>
+          <label class="fld"><span>Slip bps</span><input id="l-slip" type="number" step="0.5" min="0" value="2"></label>
+        </div>
+        <button class="btn primary wide" type="submit" id="l-run">Run backtest</button>
+        <button class="btn wide" type="button" id="l-compare">Compare all strategies</button>
+        <p class="hint" id="l-hint">Entries fill at the next bar's open with spread and slippage; fees are charged each side; if stop and target hit in the same bar the stop is assumed first.</p>
+        <p class="hint warn" id="l-test-counter" hidden></p>
+      </form>
+      <div class="lab-results" id="lab-results"><div class="panel placeholder">Run a backtest to see trades, equity, drawdowns and robustness tests.</div></div>
+    </div>
+  </section>
+
+  <!-- VALIDATION -->
+  <section id="tab-validation" class="tabpane" hidden><div id="validation"></div></section>
+
+  <!-- ROBUSTNESS -->
+  <section id="tab-robustness" class="tabpane" hidden>
+    <div class="panel">
+      <div class="panel-head"><h2>Cross-asset &amp; timeframe robustness</h2></div>
+      <p class="foot top">Runs the identical pipeline over a basket and counts how many series earn a “demonstrated” verdict versus how many would by chance. One lucky series proves nothing. Uses the source, history, horizon, costs and label chosen at the top.</p>
+      <form id="rb-form" class="rb-form">
+        <label class="fld grow"><span>Symbols (comma separated)</span><input id="rb-symbols" spellcheck="false"></label>
+        <div class="fld"><span>Timeframes</span><div class="chk-row" id="rb-tfs"></div></div>
+        <button class="btn primary" id="rb-run" type="submit">Run batch</button>
+      </form>
+      <div id="rb-status" class="muted" style="margin-top:10px"></div>
+    </div>
+    <div id="rb-results"></div>
+  </section>
+
+  <!-- SIGNALS -->
+  <section id="tab-signals" class="tabpane" hidden>
+    <div class="panel">
+      <div class="panel-head"><h2>Signal log</h2>
+        <div class="row-actions"><button class="btn" id="s-log">Log current signal</button><button class="btn" id="s-refresh">Replay &amp; refresh statuses</button></div>
+      </div>
+      <p class="foot top">Append-only. A logged signal is never edited; what happens to it later is added as timeline events. Logging the same bar twice returns the original record.</p>
+      <div class="tbl-wrap" tabindex="0" role="group" aria-label="Scrollable table" id="signal-log"></div>
+    </div>
+  </section>
+</main>
+
+<footer class="legal">QuantLab is a research tool, not investment advice. Past or simulated performance does not predict future results. Real-time data may be delayed or incomplete.</footer>
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+<script src="assets/chart.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>

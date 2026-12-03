@@ -1,0 +1,127 @@
+{
+  "summary": {
+    "config": {
+      "tf": "1h",
+      "days": 300,
+      "horizon": 12,
+      "label": "fixed",
+      "n_per_kind": 16,
+      "seed_offset": 100,
+      "gates": {
+        "perm_p": 0.1,
+        "psr": 0.9,
+        "dsr_val": 0.5,
+        "min_trades": 15,
+        "weak_min_pass": 4,
+        "ic_p": 0.05
+      },
+      "date": "2026-12-01"
+    },
+    "null": {
+      "n": 16,
+      "demonstrated": 0.0,
+      "predictive": 0.0,
+      "weak": 0.0,
+      "none": 1.0,
+      "mean_checks_passed": 1.25,
+      "gate_pass_rates": {
+        "Test: calibrated probabilities beat the base rate (Brier skill > 0)": 0.125,
+        "Test: predictions carry information (rank IC permutation p <= 0.05)": 0.0,
+        "Test: net return > 0 after costs (>= 15 trades)": 0.0,
+        "Test: signal timing beats shifted-signal null (permutation p <= 0.1)": 0.125,
+        "Test: probabilistic Sharpe of per-trade returns >= 0.9": 0.0,
+        "Test: Sharpe beats momentum / mean-reversion / random baselines": 0.6875,
+        "Validation: Brier skill > 0": 0.3125,
+        "Validation: Sharpe survives deflation for 20 configurations tried (DSR": 0.0
+      },
+      "mean_test_gross_bps": 18.282859304743674,
+      "mean_test_net_bps": 3.648960671536798,
+      "primary_models": {
+        "ensemble": 3,
+        "core": 6,
+        "gb": 4,
+        "logit": 3
+      }
+    },
+    "e12": {
+      "n": 16,
+      "demonstrated": 0.0,
+      "predictive": 0.0625,
+      "weak": 0.0625,
+      "none": 0.875,
+      "mean_checks_passed": 1.375,
+      "gate_pass_rates": {
+        "Test: calibrated probabilities beat the base rate (Brier skill > 0)": 0.25,
+        "Test: predictions carry information (rank IC permutation p <= 0.05)": 0.0625,
+        "Test: net return > 0 after costs (>= 15 trades)": 0.0625,
+        "Test: signal timing beats shifted-signal null (permutation p <= 0.1)": 0.125,
+        "Test: probabilistic Sharpe of per-trade returns >= 0.9": 0.0625,
+        "Test: Sharpe beats momentum / mean-reversion / random baselines": 0.25,
+        "Validation: Brier skill > 0": 0.5,
+        "Validation: Sharpe survives deflation for 20 configurations tried (DSR": 0.0625
+      },
+      "mean_test_gross_bps": -10.376570716380934,
+      "mean_test_net_bps": -28.36710902701815,
+      "primary_models": {
+        "gb": 2,
+        "core": 2,
+        "ensemble": 5,
+        "rf": 5,
+        "logit": 2
+      }
+    },
+    "e25": {
+      "n": 16,
+      "demonstrated": 0.4375,
+      "predictive": 0.3125,
+      "weak": 0.1875,
+      "none": 0.0625,
+      "mean_checks_passed": 6.875,
+      "gate_pass_rates": {
+        "Test: calibrated probabilities beat the base rate (Brier skill > 0)": 1.0,
+        "Test: predictions carry information (rank IC permutation p <= 0.05)": 0.75,
+        "Test: net return > 0 after costs (>= 15 trades)": 1.0,
+        "Test: signal timing beats shifted-signal null (permutation p <= 0.1)": 0.875,
+        "Test: probabilistic Sharpe of per-trade returns >= 0.9": 0.8125,
+        "Test: Sharpe beats momentum / mean-reversion / random baselines": 0.6875,
+        "Validation: Brier skill > 0": 0.9375,
+        "Validation: Sharpe survives deflation for 20 configurations tried (DSR": 0.8125
+      },
+      "mean_test_gross_bps": 67.85003077607841,
+      "mean_test_net_bps": 49.85384410095554,
+      "primary_models": {
+        "core": 6,
+        "rf": 7,
+        "ensemble": 2,
+        "logit": 1
+      }
+    },
+    "e50": {
+      "n": 16,
+      "demonstrated": 0.9375,
+      "predictive": 0.0625,
+      "weak": 0.0,
+      "none": 0.0,
+      "mean_checks_passed": 7.9375,
+      "gate_pass_rates": {
+        "Test: calibrated probabilities beat the base rate (Brier skill > 0)": 1.0,
+        "Test: predictions carry information (rank IC permutation p <= 0.05)": 1.0,
+        "Test: net return > 0 after costs (>= 15 trades)": 1.0,
+        "Test: signal timing beats shifted-signal null (permutation p <= 0.1)": 1.0,
+        "Test: probabilistic Sharpe of per-trade returns >= 0.9": 1.0,
+        "Test: Sharpe beats momentum / mean-reversion / random baselines": 0.9375,
+        "Validation: Brier skill > 0": 1.0,
+        "Validation: Sharpe survives deflation for 20 configurations tried (DSR": 1.0
+      },
+      "mean_test_gross_bps": 146.16620493172343,
+      "mean_test_net_bps": 128.18420433755736,
+      "primary_models": {
+        "core": 7,
+        "rf": 7,
+        "ensemble": 1,
+        "logit": 1
+      }
+    }
+  },
+  "note": "Measured on SIMULATED markets (null = random process; edge = planted persistent drift). These rates describe the validator's behaviour on synthetic data, not on real markets."
+}
